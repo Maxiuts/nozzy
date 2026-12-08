@@ -1,0 +1,36 @@
+# Nozzy · comandos REST para hablar con Spoolman
+#
+# Cambia IP-DE-TU-SPOOLMAN por la IP de tu Home Assistant (o de donde corra
+# Spoolman). El puerto 7912 es el que usa el add-on de Spoolman por defecto.
+#
+# Cómo usarlo: copia este archivo a /config/nozzy.yaml y en configuration.yaml agrega:
+#
+#   homeassistant:
+#     packages:
+#       nozzy: !include nozzy.yaml
+#
+# Si ya tienes una sección "rest_command:" en configuration.yaml, no se duplica:
+# los paquetes se fusionan con ella. Después de guardar, revisa la configuración
+# (Herramientas → YAML) y recarga o reinicia Home Assistant.
+
+rest_command:
+  # Le avisa a Spoolman que se escaneó un tag. Spoolman responde con
+  # "matched_spool_id": el id de la bobina ligada, o null si el tag no está ligado.
+  spoolman_tag_scan:
+    url: "http://IP-DE-TU-SPOOLMAN:7912/api/v1/tag/scan"
+    method: post
+    content_type: "application/json"
+    payload: '{"uid": "{{ uid }}", "reader_id": "home-assistant"}'
+
+  # Devuelve la bobina registrada más recientemente (una lista con un elemento).
+  spoolman_latest_spool:
+    url: "http://IP-DE-TU-SPOOLMAN:7912/api/v1/spool?sort=registered:desc&limit=1"
+    method: get
+
+  # Liga un tag a una bobina. Si el tag ya pertenece a otra bobina, Spoolman
+  # responde con un error 409 y no lo mueve.
+  spoolman_link_tag:
+    url: "http://IP-DE-TU-SPOOLMAN:7912/api/v1/spool/{{ spool_id }}/tag"
+    method: post
+    content_type: "application/json"
+    payload: '{"uid": "{{ uid }}", "format": "ntag"}'

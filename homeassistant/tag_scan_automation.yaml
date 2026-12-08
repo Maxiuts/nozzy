@@ -1,0 +1,73 @@
+# Nozzy · automatización del escaneo de tags NFC
+#
+# Cómo usarla: en Home Assistant ve a Ajustes → Automatizaciones y escenas →
+# Crear automatización → ⋮ → Editar en YAML, borra lo que haya y pega todo esto.
+# (Si ya creaste una antes, edítala: no crees una segunda, o cada escaneo se
+# procesará dos veces.)
+#
+# Antes de guardar, cambia:
+#   - IP-DE-TU-SPOOLMAN         → la IP donde corre Spoolman
+#   - notify.mobile_app_TU_TELEFONO → tu servicio de notificaciones. Lo encuentras en
+#     Herramientas → Acciones, buscando "notify.mobile_app".
+#
+# Qué hace al escanear un tag:
+#   1. Tag ya ligado a una bobina → te manda una notificación que, al tocarla,
+#      abre la ficha de esa bobina en Spoolman.
+#   2. Tag sin ligar, y creaste una bobina sin tags hace poco → se la liga solo
+#      y te avisa.
+#   3. Tag sin ligar y sin bobina reciente → te avisa que es nuevo y te manda a
+#      Spoolman para que crees la bobina (luego vuelves a escanear y se liga).
+#
+# La ventana de "hace poco" son 600 segundos (10 minutos): cámbiala abajo si quieres.
+
+alias: Nozzy - escaneo de tag a Spoolman
+description: Manda el ID del tag a Spoolman, avisa si es nuevo, lo liga a la última bobina creada y abre la ficha
+triggers:
+  - trigger: event
+    event_type: tag_scanned
+actions:
+  - action: rest_command.spoolman_tag_scan
+    data:
+      uid: "{{ trigger.event.data.tag_id }}"
+    response_variable: scan
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ scan.content.matched_spool_id is none }}"
+        sequence:
+          - action: rest_command.spoolman_latest_spool
+            response_variable: latest
+          - variables:
+              last: "{{ (latest.content | first) if latest.content else none }}"
+              age_s: >-
+                {{ (now() | as_timestamp) - (last.registered | as_datetime | as_timestamp) if last else 999999 }}
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ last is not none and (last.tags | length) == 0 and age_s | float(999999) < 600 }}"
+                sequence:
+                  - action: rest_command.spoolman_link_tag
+                    data:
+                      spool_id: "{{ last.id }}"
+                      uid: "{{ trigger.event.data.tag_id }}"
+                  - action: notify.mobile_app_TU_TELEFONO
+                    data:
+                      title: Nozzy
+                      message: "Etiqueta ligada a {{ last.filament.vendor.name }} {{ last.filament.name }} (bobina {{ last.id }})."
+                      data:
+                        url: "http://IP-DE-TU-SPOOLMAN:7912/spool/show/{{ last.id }}"
+            default:
+              - action: notify.mobile_app_TU_TELEFONO
+                data:
+                  title: Nozzy
+                  message: Etiqueta nueva. Toca para crear la bobina en Spoolman.
+                  data:
+                    url: "http://IP-DE-TU-SPOOLMAN:7912/"
+    default:
+      - action: notify.mobile_app_TU_TELEFONO
+        data:
+          title: Nozzy
+          message: "Bobina {{ scan.content.matched_spool_id }}. Toca para abrirla."
+          data:
+            url: "http://IP-DE-TU-SPOOLMAN:7912/spool/show/{{ scan.content.matched_spool_id }}"
+mode: queued
