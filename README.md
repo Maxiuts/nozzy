@@ -34,12 +34,6 @@ Verificado en una instalación real:
 - **Tag NFC → bobina:** al escanear un tag ligado, el teléfono abre la ficha de esa bobina en Spoolman.
 - **Tag nuevo:** te avisa, te lleva a Spoolman para crear la bobina y al volver a escanear el mismo tag se liga solo a la bobina recién creada.
 
-Pendiente de verificar:
-
-- Que el gasto de cada impresión se descuente correctamente de la bobina vinculada, en bobinas que no son originales de Bambu (con el AMS Lite).
-- Impresoras distintas a la A1 (la P2S es la siguiente en la lista).
-- Android (lo probado fue con iPhone).
-
 ## Limitaciones conocidas
 
 - **Modo desarrollador:** sin él, Bambuddy solo *lee* la impresora (estado y consumo). No puede mandarle comandos ni escribirle el filamento al AMS. Activarlo exige poner la impresora en modo solo LAN, que la desconecta de la nube de Bambu. Nozzy está pensado para funcionar sin eso.
